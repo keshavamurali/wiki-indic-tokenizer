@@ -1,0 +1,46 @@
+{
+  "variant": "wiki_faithful_markdown_character_bpe",
+  "languages": {
+    "en": "English",
+    "hi": "Hindi",
+    "te": "Telugu",
+    "kn": "Kannada"
+  },
+  "weights": {
+    "en": 3,
+    "hi": 4,
+    "te": 4,
+    "kn": 2
+  },
+  "vocab_size": 10000,
+  "base_vocab_size": 365,
+  "merge_count": 9635,
+  "faithful_units": {
+    "en": 193938,
+    "hi": 90398,
+    "te": 37583,
+    "kn": 13349
+  },
+  "token_counts": {
+    "en": 111975,
+    "hi": 51181,
+    "te": 24422,
+    "kn": 11959
+  },
+  "ratios": {
+    "en": 0.5773752436345636,
+    "hi": 0.5661740303989027,
+    "te": 0.649815075965197,
+    "kn": 0.8958723499887632
+  },
+  "spread": 0.3296983195898605,
+  "score": 3033.075816837599,
+  "hindi_penalty_factor": 1,
+  "hindi_adjusted_score": 3033.075816837599,
+  "source_urls": {
+    "en": "https://en.wikipedia.org/wiki/India",
+    "hi": "https://hi.wikipedia.org/wiki/%E0%A4%AD%E0%A4%BE%E0%A4%B0%E0%A4%A4",
+    "te": "https://te.wikipedia.org/wiki/%E0%B0%AD%E0%B0%BE%E0%B0%B0%E0%B0%A4%E0%B0%A6%E0%B1%87%E0%B0%B6%E0%B0%82",
+    "kn": "https://kn.wikipedia.org/wiki/%E0%B2%AD%E0%B2%BE%E0%B2%B0%E0%B2%A4"
+  }
+}

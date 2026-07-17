@@ -1,0 +1,10 @@
+{
+  "lang": "kn",
+  "name": "Kannada",
+  "source_url": "https://kn.wikipedia.org/wiki/%E0%B2%AD%E0%B2%BE%E0%B2%B0%E0%B2%A4",
+  "variant": "wiki_faithful_markdown",
+  "chars": 41512,
+  "faithful_units": 13349,
+  "weight": 2,
+  "unit_policy": "Counts each contiguous Unicode letter/mark/number run as one unit and each visible non-space punctuation/symbol character as one unit."
+}

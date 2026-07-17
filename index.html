@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Multilingual BPE Tokenizer — India Wikipedia Articles</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #161923;
+    --border: #2a2f3d;
+    --text: #e6e8ef;
+    --muted: #9aa1b2;
+    --accent: #6ea8fe;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+    line-height: 1.5;
+  }
+  h1 { font-size: 1.5rem; margin-bottom: 4px; }
+  p.subtitle { color: var(--muted); margin-top: 0; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  h2 { font-size: 1.1rem; margin-top: 0; }
+  button {
+    background: var(--accent);
+    color: #0f1115;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 18px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-right: 10px;
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .table-wrap { overflow-x: auto; margin-top: 12px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; font-size: 0.9rem; }
+  th { background: #1d2130; }
+  input[type="text"] {
+    width: 100%;
+    background: #0b0d12;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.82rem;
+  }
+  input[type="text"]:focus { outline: 1px solid var(--accent); }
+  #log, #verifyLog {
+    white-space: pre-wrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.82rem;
+    color: var(--muted);
+    background: #0b0d12;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    height: 220px;
+    overflow-y: auto;
+    margin-top: 14px;
+  }
+  #downloadProjectLog {
+    white-space: pre-wrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  #downloadProjectLog:empty { display: none; }
+  .sorted-line {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1rem;
+    background: #0b0d12;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  code { background: #0b0d12; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <h1>Multilingual BPE Tokenizer</h1>
+  <p class="subtitle">India — English, Hindi, Telugu &amp; Kannada Wikipedia articles, one shared 10,000-token character-level BPE vocabulary (faithful-Markdown methodology).</p>
+
+  <div class="panel">
+    <h2>Download full project source</h2>
+    <p>For evaluators: downloads every file this app is built from &mdash; <code>index.html</code>, <code>app.js</code>, <code>bpe.js</code>, <code>tokenizer_viewer.html</code>, <code>README.md</code>, <code>Tokenizer.json</code>, <code>metrics.json</code>, and the <code>corpus/</code> snapshot &mdash; as a single <code>.zip</code>, fetched directly from whatever is currently being served (so it's always exactly what's live, no separate build/export step to keep in sync). No need to run anything below first.</p>
+    <button id="downloadProjectBtn" type="button">Download Full Project (source.zip)</button>
+    <div id="downloadProjectLog"></div>
+  </div>
+
+  <div class="panel">
+    <h2>1. Fetch source articles</h2>
+    <p>Fetches the full rendered Wikipedia HTML (Parsoid, via the REST <code>page/html</code> endpoint) for each language and converts it to a <strong>faithful Markdown</strong> corpus &mdash; links, images, tables, citations, and category tags are kept, not clipped to bare prose. Edit a URL below to point at a different article before fetching.</p>
+    <div id="articleLinks"></div>
+    <button id="fetchBtn">Fetch Articles</button>
+    <button id="resetLinksBtn" class="secondary" type="button">Reset Links to Defaults</button>
+    <button id="downloadCorpusBtn" class="secondary" type="button" disabled>Download Corpus (corpus.zip)</button>
+    <div id="corpusStats"></div>
+  </div>
+
+  <div class="panel">
+    <h2>2. Train tokenizer &amp; compute ratios</h2>
+    <p>Trains a single <strong>character-level</strong> BPE model (NFKC normalization + Metaspace pretokenizer, where each space becomes a visible <code>▁</code> marker) up to a shared 10,000-token vocabulary. The base vocabulary is whatever distinct characters actually appear in the training corpus, plus one <code>[UNK]</code> token &mdash; not a fixed byte range. Training uses weighted oversampling per language (English&times;3, Hindi&times;4, Telugu&times;4, Kannada&times;2), matching the reference solution's approach, rather than reserving guaranteed capacity for one language first.</p>
+    <p>Ratio = <code>Total Tokens / Faithful Units</code>, where a faithful unit is one contiguous letter/mark/number run <em>or</em> one individual punctuation/symbol character &mdash; a stricter denominator than a plain word count, since Markdown syntax (links, tables) contributes many single-character units.</p>
+    <button id="trainBtn" disabled>Train &amp; Evaluate</button>
+    <div id="log"></div>
+  </div>
+
+  <div class="panel">
+    <h2>3. Results</h2>
+    <div id="results"><p class="subtitle">Run steps 1 and 2 above.</p></div>
+    <button id="downloadBtn" disabled>Download Vocabulary (.txt)</button>
+    <button id="downloadJsonBtn" class="secondary" type="button" disabled>Download Tokenizer (Tokenizer.json)</button>
+    <a href="tokenizer_viewer.html" target="_blank" rel="noopener"><button class="secondary" type="button">View Tokenizer (Saved file) &#8599;</button></a>
+  </div>
+
+  <div class="panel">
+    <h2>4. Verify round-trip reconstruction</h2>
+    <p>Unlike byte-level BPE, a character-level vocabulary is <strong>not</strong> unconditionally lossless: a character never seen during training has no representation and decodes back as <code>&#65533;</code> (U+FFFD) via the <code>[UNK]</code> token, permanently. This checks each language's own corpus round-trips exactly against its NFKC-normalized form, then demonstrates the <code>[UNK]</code> limitation on text containing scripts this tokenizer was never trained on.</p>
+    <button id="verifyBtn" disabled>Verify Round-Trip</button>
+    <div id="verifyLog"></div>
+  </div>
+
+  <script src="bpe.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

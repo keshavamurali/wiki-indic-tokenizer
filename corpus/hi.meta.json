@@ -1,0 +1,10 @@
+{
+  "lang": "hi",
+  "name": "Hindi",
+  "source_url": "https://hi.wikipedia.org/wiki/%E0%A4%AD%E0%A4%BE%E0%A4%B0%E0%A4%A4",
+  "variant": "wiki_faithful_markdown",
+  "chars": 272328,
+  "faithful_units": 90398,
+  "weight": 4,
+  "unit_policy": "Counts each contiguous Unicode letter/mark/number run as one unit and each visible non-space punctuation/symbol character as one unit."
+}

@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tokenizer Viewer — Tokenizer.json</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #161923;
+    --border: #2a2f3d;
+    --text: #e6e8ef;
+    --muted: #9aa1b2;
+    --accent: #6ea8fe;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+    line-height: 1.5;
+  }
+  h1 { font-size: 1.5rem; margin-bottom: 4px; }
+  p.subtitle { color: var(--muted); margin-top: 0; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  #stats { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9rem; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  button {
+    background: var(--accent);
+    color: #0f1115;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.tab { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  button.tab.active { background: var(--accent); color: #0f1115; }
+  input[type="text"] {
+    width: 100%;
+    background: #0b0d12;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.9rem;
+    margin-bottom: 14px;
+  }
+  input[type="text"]:focus { outline: 1px solid var(--accent); }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; font-size: 0.85rem; vertical-align: top; }
+  th { background: #1d2130; position: sticky; top: 0; }
+  td.mono, th.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .pager { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+  #pageInfo { color: var(--muted); font-size: 0.85rem; }
+  #error { color: #ff8a8a; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+  <h1>Tokenizer Viewer</h1>
+  <p class="subtitle">Loads <code>Tokenizer.json</code> (must sit in the same folder as this page) and displays its character-level vocabulary and merges. Token id 0 is always <code>[UNK]</code>.</p>
+
+  <div class="panel">
+    <p id="stats">Loading Tokenizer.json&hellip;</p>
+    <div id="error"></div>
+
+    <div class="tabs">
+      <button id="tabVocab" class="tab active" type="button">Vocabulary</button>
+      <button id="tabMerges" class="tab" type="button">Merges</button>
+    </div>
+
+    <input type="text" id="search" placeholder="Search by id, or by token text...">
+
+    <div class="table-wrap"><table id="dataTable"></table></div>
+
+    <div class="pager">
+      <button id="prevBtn" type="button">&larr; Prev</button>
+      <span id="pageInfo"></span>
+      <button id="nextBtn" type="button">Next &rarr;</button>
+    </div>
+  </div>
+
+  <script src="bpe.js"></script>
+  <script>
+    const $ = (sel) => document.querySelector(sel);
+
+    let tokenizerData = null;
+    let activeTab = 'vocab';
+    let searchTerm = '';
+    let page = 0;
+    const PAGE_SIZE = 200;
+
+    function escapeHtml(s) {
+      return s
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function displayFor(tok) {
+      if (tok.isUnk || tok.text === null) return '[UNK]';
+      return escapeHtml(charsToDisplayString(tok.text));
+    }
+
+    function getFilteredVocab() {
+      if (!searchTerm) return tokenizerData.tokens;
+      const t = searchTerm.toLowerCase();
+      return tokenizerData.tokens.filter((tok) => {
+        if (String(tok.id).includes(t)) return true;
+        return displayFor(tok).toLowerCase().includes(t);
+      });
+    }
+
+    function getFilteredMerges() {
+      if (!searchTerm) return tokenizerData.merges;
+      const t = searchTerm.toLowerCase();
+      return tokenizerData.merges.filter((m) => {
+        if (String(m.rank).includes(t) || String(m.a).includes(t) || String(m.b).includes(t) || String(m.id).includes(t)) return true;
+        const a = tokenizerData.tokens[m.a], b = tokenizerData.tokens[m.b], nt = tokenizerData.tokens[m.id];
+        return displayFor(a).toLowerCase().includes(t)
+          || displayFor(b).toLowerCase().includes(t)
+          || displayFor(nt).toLowerCase().includes(t);
+      });
+    }
+
+    function render() {
+      const data = activeTab === 'vocab' ? getFilteredVocab() : getFilteredMerges();
+      const totalPages = Math.max(1, Math.ceil(data.length / PAGE_SIZE));
+      page = Math.min(Math.max(0, page), totalPages - 1);
+      const pageData = data.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+
+      const table = $('#dataTable');
+      if (activeTab === 'vocab') {
+        table.innerHTML = `
+          <thead><tr><th>ID</th><th>Token</th></tr></thead>
+          <tbody>${pageData.map((tok) => `
+            <tr>
+              <td>${tok.id}</td>
+              <td class="mono">${displayFor(tok)}</td>
+            </tr>`).join('')}</tbody>`;
+      } else {
+        table.innerHTML = `
+          <thead><tr><th>Rank</th><th>Parent A</th><th>Parent B</th><th>New Token</th></tr></thead>
+          <tbody>${pageData.map((m) => {
+            const a = tokenizerData.tokens[m.a], b = tokenizerData.tokens[m.b], nt = tokenizerData.tokens[m.id];
+            return `<tr>
+              <td>${m.rank}</td>
+              <td class="mono">${m.a}: "${displayFor(a)}"</td>
+              <td class="mono">${m.b}: "${displayFor(b)}"</td>
+              <td class="mono">${m.id}: "${displayFor(nt)}"</td>
+            </tr>`;
+          }).join('')}</tbody>`;
+      }
+
+      $('#pageInfo').textContent = `Page ${page + 1} of ${totalPages}  (${data.length.toLocaleString()} row${data.length === 1 ? '' : 's'}${searchTerm ? ` matching "${searchTerm}"` : ''})`;
+      $('#prevBtn').disabled = page === 0;
+      $('#nextBtn').disabled = page >= totalPages - 1;
+    }
+
+    function setTab(tab) {
+      activeTab = tab;
+      page = 0;
+      $('#tabVocab').classList.toggle('active', tab === 'vocab');
+      $('#tabMerges').classList.toggle('active', tab === 'merges');
+      render();
+    }
+
+    async function loadTokenizer() {
+      if (location.protocol === 'file:') {
+        $('#stats').textContent = '';
+        $('#error').textContent = `Can't load Tokenizer.json: this page was opened directly as a local file (${location.href}).\nBrowsers block fetch() requests from file:// pages for security, even for a file sitting right next to this one — this is not a missing-file problem.\nFix: serve this folder over http(s) instead. Either upload it to Netlify (fetch will work fine there), or locally run e.g. "npx serve ." or "python3 -m http.server" in this folder and open it via http://localhost:.../tokenizer_viewer.html.`;
+        return;
+      }
+      try {
+        const res = await fetch('Tokenizer.json');
+        if (!res.ok) throw new Error(`HTTP ${res.status} for ${res.url}`);
+        tokenizerData = await res.json();
+      } catch (err) {
+        $('#stats').textContent = '';
+        $('#error').textContent = `Could not load Tokenizer.json: ${err.message}\nPage origin: ${location.href}\nMake sure Tokenizer.json is uploaded in the exact same folder as this page (check filename casing — it must be exactly "Tokenizer.json"), then reload.`;
+        return;
+      }
+      $('#stats').textContent = `Vocab size: ${tokenizerData.vocab_size.toLocaleString()}  |  Base chars (incl. [UNK]): ${tokenizerData.base_vocab_size.toLocaleString()}  |  Merges: ${tokenizerData.merge_count.toLocaleString()}`;
+      render();
+    }
+
+    $('#tabVocab').addEventListener('click', () => setTab('vocab'));
+    $('#tabMerges').addEventListener('click', () => setTab('merges'));
+    $('#search').addEventListener('input', (e) => { searchTerm = e.target.value.trim(); page = 0; render(); });
+    $('#prevBtn').addEventListener('click', () => { page--; render(); });
+    $('#nextBtn').addEventListener('click', () => { page++; render(); });
+
+    loadTokenizer();
+  </script>
+</body>
+</html>
