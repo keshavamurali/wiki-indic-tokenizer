@@ -74,13 +74,6 @@
     overflow-y: auto;
     margin-top: 14px;
   }
-  #downloadProjectLog {
-    white-space: pre-wrap;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.82rem;
-    color: var(--muted);
-  }
-  #downloadProjectLog:empty { display: none; }
   .sorted-line {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 1rem;
@@ -95,13 +88,6 @@
 <body>
   <h1>Multilingual BPE Tokenizer</h1>
   <p class="subtitle">India — English, Hindi, Telugu &amp; Kannada Wikipedia articles, one shared 10,000-token character-level BPE vocabulary (faithful-Markdown methodology).</p>
-
-  <div class="panel">
-    <h2>Download full project source</h2>
-    <p>For evaluators: downloads every file this app is built from &mdash; <code>index.html</code>, <code>app.js</code>, <code>bpe.js</code>, <code>tokenizer_viewer.html</code>, <code>README.md</code>, <code>Tokenizer.json</code>, <code>metrics.json</code>, and the <code>corpus/</code> snapshot &mdash; as a single <code>.zip</code>, fetched directly from whatever is currently being served (so it's always exactly what's live, no separate build/export step to keep in sync). No need to run anything below first.</p>
-    <button id="downloadProjectBtn" type="button">Download Full Project (source.zip)</button>
-    <div id="downloadProjectLog"></div>
-  </div>
 
   <div class="panel">
     <h2>1. Fetch source articles</h2>

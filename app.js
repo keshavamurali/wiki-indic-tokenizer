@@ -11,28 +11,6 @@ const LANGUAGES = [
 const WEIGHTS = { en: 3, hi: 4, te: 4, kn: 2 };
 const VOCAB_SIZE = 10000;
 
-// Every file this project is built from, for the "download full project"
-// button. Fetched relative to wherever this page is being served (locally or
-// on Netlify), so the zip always reflects whatever is actually live — never
-// a separately-maintained export that can drift out of sync.
-const PROJECT_FILES = [
-  'index.html',
-  'app.js',
-  'bpe.js',
-  'tokenizer_viewer.html',
-  'README.md',
-  'Tokenizer.json',
-  'metrics.json',
-  'corpus/en.faithful.md',
-  'corpus/en.meta.json',
-  'corpus/hi.faithful.md',
-  'corpus/hi.meta.json',
-  'corpus/te.faithful.md',
-  'corpus/te.meta.json',
-  'corpus/kn.faithful.md',
-  'corpus/kn.meta.json',
-];
-
 const state = {
   texts: {}, // code -> faithful markdown text
   urls: {}, // code -> source URL actually fetched
@@ -49,52 +27,6 @@ const log = (msg) => {
   el.textContent += msg + '\n';
   el.scrollTop = el.scrollHeight;
 };
-
-async function downloadProjectSourceZip() {
-  const btn = $('#downloadProjectBtn');
-  const el = $('#downloadProjectLog');
-  el.textContent = '';
-  const plog = (msg) => { el.textContent += msg + '\n'; };
-
-  btn.disabled = true;
-  try {
-    const files = [];
-    const missing = [];
-    for (const path of PROJECT_FILES) {
-      const res = await fetch(path);
-      if (!res.ok) {
-        missing.push(path);
-        continue;
-      }
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      files.push({ name: path, content: bytes });
-    }
-
-    if (missing.length) {
-      plog(`Note: ${missing.length} file(s) not found at their expected path, skipped: ${missing.join(', ')}`);
-    }
-    if (!files.length) {
-      plog('Nothing to download — none of the expected project files were reachable from this page.');
-      return;
-    }
-
-    const blob = buildZip(files);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'tokenizer-project-source.zip';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-
-    plog(`Downloaded tokenizer-project-source.zip with ${files.length} file(s).`);
-  } catch (err) {
-    plog('ERROR: ' + err.message);
-  } finally {
-    btn.disabled = false;
-  }
-}
 
 function defaultUrlFor(lang) {
   return `https://${lang.domain}/wiki/${encodeURIComponent(lang.title)}`;
@@ -389,7 +321,6 @@ function renderResults(results, vocabSize, baseVocabSize) {
 
 renderArticleLinks();
 
-$('#downloadProjectBtn').addEventListener('click', downloadProjectSourceZip);
 $('#fetchBtn').addEventListener('click', fetchAll);
 $('#resetLinksBtn').addEventListener('click', resetArticleLinks);
 $('#downloadCorpusBtn').addEventListener('click', downloadCorpusZip);
